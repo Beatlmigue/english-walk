@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b45e0">
+<title>English Walk</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--brand:#2b45e0;--acc:#ff6a4d;--ok:#1fbf7a;--ink:#eef0ff;--bg:#0e1230}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2{font-family:Outfit,system-ui,sans-serif;line-height:1.05;margin:0 0 .4em}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:46px;padding:10px 16px;font-weight:600;color:#fff;background:rgba(255,255,255,.14)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* start */
+#start{position:fixed;inset:0;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 20px 32px;background:linear-gradient(170deg,#2b45e0,#14185a 70%)}
+#start .wrap{max-width:560px;margin:auto}
+.big{font-size:clamp(36px,10vw,52px)}
+.lead{opacity:.85;margin:0 0 20px}
+.lbl{font-weight:600;margin:18px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:rgba(255,255,255,.12)}
+.chips button.sel{background:#fff;color:var(--brand)}
+.go{width:100%;background:var(--acc);font-size:19px;min-height:58px;margin-top:24px;border-radius:99px}
+.small{font-size:13px;opacity:.8}
+.safe{background:rgba(0,0,0,.25);border-radius:14px;padding:12px 14px;margin-top:18px;font-size:14px}
+#loadMsg{margin-top:12px;text-align:center}
+
+/* live */
+#live{position:fixed;inset:0;background:#000}
+video,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.topbar{position:absolute;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px;align-items:center;justify-content:space-between;background:linear-gradient(#000a,#0000)}
+.pill{background:rgba(0,0,0,.45);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600}
+.panel{position:absolute;left:0;right:0;bottom:0;padding:14px 14px max(14px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#000d 30%)}
+.sub{min-height:86px;padding:10px 4px}
+.sub .en{font:800 clamp(22px,6vw,30px)/1.15 Outfit,sans-serif;text-shadow:0 2px 8px #000}
+.sub .es{opacity:.85;font-size:15px;margin-top:4px}
+.state{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.14);margin-bottom:6px}
+.state.listen{background:var(--acc)}
+.state.listen::before{content:"";width:10px;height:10px;border-radius:50%;background:#fff;animation:pu 1s infinite}
+@keyframes pu{50%{opacity:.2}}
+.ctrls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ctrls button{background:rgba(255,255,255,.16);display:flex;flex-direction:column;align-items:center;font-size:12px;gap:2px;padding:8px 4px}
+.ctrls button span{font-size:22px;line-height:1}
+.ctrls button.on{background:var(--acc)}
+
+/* words sheet */
+#sheet{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px 24px;z-index:5}
+#sheet .wrap{max-width:560px;margin:auto}
+.w{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.w b{font:800 21px/1.1 Outfit,sans-serif}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;margin:12px 0}
+.stats div{background:rgba(255,255,255,.08);border-radius:14px;padding:10px}
+.stats b{display:block;font:800 28px/1.1 Outfit,sans-serif;color:#9fb0ff}
+</style>
+</head>
+<body>
+
+<section id="start">
+  <div class="wrap">
+    <h1 class="big">English Walk</h1>
+    <p class="lead">Sal a caminar con la cámara abierta. Te voy diciendo en inglés lo que veo, te hago preguntas y corrijo lo que contestas en voz alta.</p>
+
+    <div class="lbl">Tu nivel</div>
+    <div class="chips" id="lv"></div>
+    <p class="small" id="lvDesc"></p>
+
+    <div class="lbl">Ayuda en español</div>
+    <div class="chips" id="hint">
+      <button data-h="1">Sí, traducir</button><button data-h="0">Solo inglés</button>
+    </div>
+
+    <div class="lbl">Ritmo</div>
+    <div class="chips" id="pace">
+      <button data-p="calm">Tranquilo</button><button data-p="normal">Normal</button><button data-p="fast">Intenso</button>
+    </div>
+
+    <button class="go" id="goBtn">▶ Empezar caminata</button>
+    <p id="loadMsg" class="small"></p>
+
+    <div class="safe">🎧 Usa audífonos y lleva el teléfono a la altura del pecho. La vista va en la calle, no en la pantalla. Todo se procesa en tu teléfono: el video no se guarda ni se envía a ningún lado.</div>
+    <p class="small" style="margin-top:14px">Funciona en Chrome de Android. Reconoce unos 80 tipos de objetos comunes: personas, coches, señales, animales, comida y cosas de casa y oficina.</p>
+  </div>
+</section>
+
+<section id="live" class="hide">
+  <video id="vid" playsinline muted autoplay></video>
+  <canvas id="ov"></canvas>
+  <div class="topbar">
+    <span class="pill" id="pLv">B1</span>
+    <span class="pill" id="pWords">0 palabras</span>
+    <span class="pill" id="pFps">…</span>
+  </div>
+  <div class="panel">
+    <div class="state" id="state">Mirando…</div>
+    <div class="sub"><div class="en" id="subEn">Apunta la cámara a tu alrededor.</div><div class="es" id="subEs"></div></div>
+    <div class="ctrls">
+      <button id="bPause"><span>⏸</span>Pausa</button>
+      <button id="bAsk"><span>🎤</span>Pregunta</button>
+      <button id="bQuiz"><span>🧠</span>Quiz</button>
+      <button id="bWords"><span>📒</span>Palabras</button>
+    </div>
+  </div>
+</section>
+
+<section id="sheet" class="hide">
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2>Tus palabras</h2><button id="bClose">Cerrar</button></div>
+    <div class="stats"><div><b id="sTotal">0</b><span class="small">palabras</span></div><div><b id="sOk">0</b><span class="small">aciertos</span></div><div><b id="sToday">0</b><span class="small">hoy</span></div></div>
+    <div id="wl"></div>
+    <button id="bExit" style="width:100%;margin-top:18px">Terminar caminata</button>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const LS='english-walk-v1';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- vocabulary: coco class -> [say, es, kind, model sentence, extra accepted] ---------- */
+const V={
+person:['person','persona','p','The person is walking down the street.',['people','man','woman','guy','girl','boy']],
+bicycle:['bike','bicicleta','o','A bike is used to ride around the city.',['bicycle']],
+car:['car','coche','o','A car is used to drive from one place to another.',[]],
+motorcycle:['motorcycle','motocicleta','o','A motorcycle is used to travel fast on two wheels.',['motorbike']],
+airplane:['plane','avión','o','A plane is used to fly to other cities and countries.',['airplane','aeroplane']],
+bus:['bus','autobús','o','A bus is used to take many people around the city.',[]],
+train:['train','tren','o','A train is used to travel long distances.',[]],
+truck:['truck','camión','o','A truck is used to carry heavy things.',['lorry']],
+boat:['boat','barco','o','A boat is used to travel on water.',['ship']],
+'traffic light':['traffic light','semáforo','o','A traffic light tells cars when to stop and when to go.',['stoplight']],
+'fire hydrant':['fire hydrant','hidrante','o','A fire hydrant gives water to firefighters.',['hydrant']],
+'stop sign':['stop sign','señal de alto','o','A stop sign tells drivers to stop.',[]],
+'parking meter':['parking meter','parquímetro','o','A parking meter is used to pay for parking.',[]],
+bench:['bench','banca','o','A bench is used to sit down and rest.',[]],
+bird:['bird','pájaro','a','A bird can fly and sing.',[]],
+cat:['cat','gato','a','A cat can jump, climb and sleep all day.',['kitty']],
+dog:['dog','perro','a','A dog can run, bark and play.',['puppy']],
+horse:['horse','caballo','a','A horse can run very fast and carry people.',[]],
+sheep:['sheep','oveja','a','A sheep gives us wool.',[]],
+cow:['cow','vaca','a','A cow gives us milk.',[]],
+elephant:['elephant','elefante','a','An elephant can carry heavy things with its trunk.',[]],
+bear:['bear','oso','a','A bear can climb trees and catch fish.',[]],
+zebra:['zebra','cebra','a','A zebra can run very fast.',[]],
+giraffe:['giraffe','jirafa','a','A giraffe can eat leaves from tall trees.',[]],
+backpack:['backpack','mochila','o','A backpack is used to carry your things.',['bag']],
+umbrella:['umbrella','paraguas','o','An umbrella is used to stay dry when it rains.',[]],
+handbag:['handbag','bolsa','o','A handbag is used to carry your wallet and keys.',['purse','bag']],
+tie:['tie','corbata','o','A tie is worn with a shirt on formal occasions.',['necktie']],
+suitcase:['suitcase','maleta','o','A suitcase is used to pack your clothes for a trip.',['luggage']],
+frisbee:['frisbee','frisbee','o','A frisbee is used to play catch in the park.',[]],
+skis:['skis','esquís','o','Skis are used to slide down snowy mountains.',['ski']],
+snowboard:['snowboard','tabla de nieve','o','A snowboard is used to ride down snowy mountains.',[]],
+'sports ball':['ball','pelota','o','A ball is used to play sports.',['soccer ball','football','basketball']],
+kite:['kite','papalote','o','A kite is used to fly in the wind.',[]],
+'baseball bat':['baseball bat','bate','o','A bat is used to hit the ball in baseball.',['bat']],
+'baseball glove':['baseball glove','guante de béisbol','o','A glove is used to catch the ball.',['glove','mitt']],
+skateboard:['skateboard','patineta','o','A skateboard is used to ride and do tricks.',[]],
+surfboard:['surfboard','tabla de surf','o','A surfboard is used to ride waves.',[]],
+'tennis racket':['tennis racket','raqueta','o','A racket is used to hit the ball in tennis.',['racket','racquet']],
+bottle:['bottle','botella','o','A bottle is used to carry water or other drinks.',[]],
+'wine glass':['wine glass','copa','o','A wine glass is used to drink wine.',['glass']],
+cup:['cup','taza','o','A cup is used to drink coffee or tea.',['mug']],
+fork:['fork','tenedor','o','A fork is used to eat food.',[]],
+knife:['knife','cuchillo','o','A knife is used to cut food.',[]],
+spoon:['spoon','cuchara','o','A spoon is used to eat soup.',[]],
+bowl:['bowl','tazón','o','A bowl is used to serve soup or cereal.',[]],
+banana:['banana','plátano','f','I like to eat a banana for breakfast.',[]],
+apple:['apple','manzana','f','An apple is a healthy snack.',[]],
+sandwich:['sandwich','sándwich','f','I usually eat a sandwich for lunch.',[]],
+orange:['orange','naranja','f','I drink orange juice in the morning.',[]],
+broccoli:['broccoli','brócoli','f','Broccoli is a healthy vegetable.',[]],
+carrot:['carrot','zanahoria','f','Carrots are good for your eyes.',[]],
+'hot dog':['hot dog','hot dog','f','I eat hot dogs at the stadium.',['hotdog']],
+pizza:['pizza','pizza','f','I eat pizza with my friends on Fridays.',[]],
+donut:['donut','dona','f','A donut is sweet and goes well with coffee.',['doughnut']],
+cake:['cake','pastel','f','We eat cake on birthdays.',[]],
+chair:['chair','silla','o','A chair is used to sit down.',[]],
+couch:['sofa','sillón','o','A sofa is used to relax and watch TV.',['couch']],
+'potted plant':['plant','planta','o','A plant is used to decorate a room and clean the air.',['flower','pot']],
+bed:['bed','cama','o','A bed is used to sleep.',[]],
+'dining table':['table','mesa','o','A table is used to eat or to work.',['desk']],
+toilet:['toilet','excusado','o','A toilet is in the bathroom.',[]],
+tv:['TV','televisión','o','A TV is used to watch shows and movies.',['television','tv','t.v.','screen','monitor']],
+laptop:['laptop','laptop','o','A laptop is used to work and study.',['computer','notebook']],
+mouse:['mouse','mouse','o','A mouse is used to move the cursor.',[]],
+remote:['remote control','control remoto','o','A remote control is used to change the channel.',['remote','control']],
+keyboard:['keyboard','teclado','o','A keyboard is used to type.',[]],
+'cell phone':['phone','celular','o','A phone is used to call people and send messages.',['cell phone','cellphone','mobile','smartphone']],
+microwave:['microwave','microondas','o','A microwave is used to heat food.',[]],
+oven:['oven','horno','o','An oven is used to bake food.',['stove']],
+toaster:['toaster','tostador','o','A toaster is used to make toast.',[]],
+sink:['sink','fregadero','o','A sink is used to wash dishes or your hands.',[]],
+refrigerator:['fridge','refrigerador','o','A fridge is used to keep food cold.',['refrigerator']],
+book:['book','libro','o','A book is used to read and learn.',[]],
+clock:['clock','reloj','o','A clock is used to tell the time.',['watch']],
+vase:['vase','florero','o','A vase is used to hold flowers.',[]],
+scissors:['scissors','tijeras','o','Scissors are used to cut paper.',[]],
+'teddy bear':['teddy bear','osito de peluche','o','A teddy bear is a soft toy for children.',['teddy']],
+'hair drier':['hair dryer','secadora de pelo','o','A hair dryer is used to dry your hair.',['hairdryer','dryer']],
+toothbrush:['toothbrush','cepillo de dientes','o','A toothbrush is used to brush your teeth.',[]]
+};
+const PLURAL=new Set(['skis','scissors']);
+const FOODPL={banana:'bananas',apple:'apples',sandwich:'sandwiches',orange:'oranges',carrot:'carrots','hot dog':'hot dogs',donut:'donuts'};
+const art=w=>PLURAL.has(w)?w:(/^[aeiou]/i.test(w)?'an ':'a ')+w;
+const COLORS={black:'negro',white:'blanco',gray:'gris',red:'rojo',orange:'naranja',yellow:'amarillo',green:'verde',blue:'azul',purple:'morado',pink:'rosa',brown:'café'};
+const COLOR_ALIAS={grey:'gray',silver:'gray',dark:'black',beige:'brown',tan:'brown',violet:'purple',gold:'yellow',golden:'yellow',navy:'blue',cream:'white'};
+const COLOR_NEAR={black:['gray','blue','brown'],white:['gray'],gray:['white','black','blue'],red:['pink','orange','brown'],orange:['red','yellow','brown'],yellow:['orange'],green:[],blue:['purple','gray'],purple:['blue','pink'],pink:['red','purple'],brown:['orange','red','black']};
+
+/* ---------- settings & progress ---------- */
+let cfg={level:'B1',hint:true,pace:'normal'},words={};
+try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s){cfg=Object.assign(cfg,s.cfg||{});words=s.words||{}}}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify({cfg,words}))}catch(e){}};
+const LV=['A1','A2','B1','B2','C1'];
+const LVD={A1:'Principiante: palabras y colores.',A2:'Básico: palabras, colores y tamaños.',B1:'Intermedio: además, para qué sirve cada cosa.',B2:'Intermedio alto: ubicación y frases completas.',C1:'Avanzado: respuestas abiertas y más rápido.'};
+const PACE={calm:14000,normal:8000,fast:4000};
+function chipSel(box,attr,val){[...box.children].forEach(b=>b.classList.toggle('sel',b.dataset[attr]===String(val)))}
+$('lv').innerHTML=LV.map(l=>`<button data-l="${l}">${l}</button>`).join('');
+const paintStart=()=>{chipSel($('lv'),'l',cfg.level);chipSel($('hint'),'h',cfg.hint?1:0);chipSel($('pace'),'p',cfg.pace);$('lvDesc').textContent=LVD[cfg.level]};
+$('lv').onclick=e=>{const b=e.target.closest('[data-l]');if(b){cfg.level=b.dataset.l;save();paintStart()}};
+$('hint').onclick=e=>{const b=e.target.closest('[data-h]');if(b){cfg.hint=b.dataset.h==='1';save();paintStart()}};
+$('pace').onclick=e=>{const b=e.target.closest('[data-p]');if(b){cfg.pace=b.dataset.p;save();paintStart()}};
+paintStart();
+const lvN=()=>LV.indexOf(cfg.level);
+
+/* ---------- voice out ---------- */
+let enVoice=null,esVoice=null;
+function loadVoices(){const vs=speechSynthesis.getVoices();enVoice=vs.find(v=>/^en[-_]US/i.test(v.lang)&&/google/i.test(v.name))||vs.find(v=>/^en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;esVoice=vs.find(v=>/^es[-_](MX|US|419)/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null}
+try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
+const rate=()=>[.8,.85,.92,1,1.05][lvN()];
+function utter(text,lang){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(text);u.lang=lang==='es'?'es-MX':'en-US';const v=lang==='es'?esVoice:enVoice;if(v)u.voice=v;u.rate=lang==='es'?1:rate();let done=false;const fin=()=>{if(!done){done=true;clearTimeout(t);res()}};const t=setTimeout(fin,text.length*110+3000);u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){res()}})}
+async function say(en,es){
+  check();$('subEn').textContent=en;$('subEs').textContent=(cfg.hint&&es)?es:'';setState('Hablando…');
+  await utter(en,'en');check();
+}
+async function sayEs(es){check();await utter(es,'es');check()}
+
+/* ---------- voice in ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+function listen(ms=6000){
+  return new Promise(res=>{
+    if(!SR||paused){res([]);return}
+    let out=[];rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.maxAlternatives=4;rec.continuous=false;
+    setState('Te escucho…',true);
+    const t=setTimeout(()=>{try{rec.stop()}catch(e){}},ms);
+    rec.onresult=e=>{const r=e.results[e.results.length-1];out=[...r].map(a=>a.transcript.toLowerCase().trim());$('subEs').textContent='🗣 '+out[0]};
+    rec.onerror=()=>{};
+    rec.onend=()=>{clearTimeout(t);rec=null;setState('…');res(out)};
+    try{rec.start()}catch(e){clearTimeout(t);rec=null;res([])}
+  });
+}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function heardWord(alts,targets){
+  for(const h of alts){const clean=' '+h.replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ')+' ';
+    for(const t of targets){const tt=t.toLowerCase();if(clean.includes(' '+tt+' '))return 'ok';
+      const toks=clean.trim().split(' ');const n=tt.split(' ').length;
+      for(let i=0;i+n<=toks.length;i++){const g=toks.slice(i,i+n).join(' ');if(tt.length>=4&&lev(g,tt)<=1)return 'close'}}}
+  return alts.length?'no':'none';
+}
+const has=(alts,re)=>alts.some(a=>re.test(a));
+
+/* ---------- state ---------- */
+let paused=false,busy=false,stopped=false;
+class Pause extends Error{}
+function check(){if(paused||stopped)throw new Pause()}
+function setState(t,listening){$('state').textContent=t;$('state').classList.toggle('listen',!!listening)}
+
+/* ---------- camera & detection ---------- */
+const vid=$('vid'),ov=$('ov'),ctx=ov.getContext('2d');
+const probe=document.createElement('canvas');probe.width=probe.height=24;const pctx=probe.getContext('2d',{willReadFrequently:true});
+let model=null,stream=null,preds=[],seen={},lastTaught={},lastLesson=0,lessons=0,wakeLock=null;
+async function startCam(){
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+  vid.srcObject=stream;await vid.play();
+}
+function fit(){const cw=ov.clientWidth,ch=ov.clientHeight;if(ov.width!==cw*devicePixelRatio){ov.width=cw*devicePixelRatio;ov.height=ch*devicePixelRatio}const s=Math.max(cw/vid.videoWidth,ch/vid.videoHeight);return{s,ox:(cw-vid.videoWidth*s)/2,oy:(ch-vid.videoHeight*s)/2}}
+function draw(){
+  const {s,ox,oy}=fit();ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);ctx.clearRect(0,0,ov.width,ov.height);
+  ctx.font='600 15px Inter,sans-serif';ctx.lineWidth=3;
+  for(const p of preds){const v=V[p.class];if(!v)continue;const [x,y,w,h]=p.bbox;const X=ox+x*s,Y=oy+y*s,W=w*s,H=h*s;const hot=p.class===focusClass;
+    ctx.strokeStyle=hot?'#ff6a4d':'rgba(255,255,255,.85)';ctx.strokeRect(X,Y,W,H);
+    const label=v[0]+(cfg.hint?' · '+v[1]:'');const tw=ctx.measureText(label).width+14;
+    ctx.fillStyle=hot?'#ff6a4d':'rgba(43,69,224,.92)';ctx.fillRect(X,Math.max(0,Y-26),tw,26);ctx.fillStyle='#fff';ctx.fillText(label,X+7,Math.max(0,Y-26)+18)}
+}
+let focusClass=null,lastT=0,frames=0,fpsT=performance.now();
+async function loop(){
+  if(stopped)return;
+  if(model&&vid.readyState>=2&&!document.hidden){
+    try{preds=await model.detect(vid,8,.55)}catch(e){preds=[]}
+    const now=performance.now();const present=new Set(preds.map(p=>p.class));
+    for(const k in seen)if(!present.has(k))seen[k]=Math.max(0,seen[k]-1);
+    present.forEach(k=>seen[k]=(seen[k]||0)+1);
+    draw();frames++;if(now-fpsT>2000){$('pFps').textContent=Math.round(frames*1000/(now-fpsT))+' fps';frames=0;fpsT=now}
+    if(!busy&&!paused&&Date.now()-lastLesson>PACE[cfg.pace])maybeTeach();
+  }
+  setTimeout(loop,cfg.pace==='fast'?120:220);
+}
+function candidate(){
+  const area=vid.videoWidth*vid.videoHeight;const now=Date.now();
+  const c=preds.filter(p=>V[p.class]&&(seen[p.class]||0)>=3&&now-(lastTaught[p.class]||0)>180000)
+    .map(p=>({p,score:p.score*Math.sqrt(p.bbox[2]*p.bbox[3]/area)*(words[p.class]?0.6:1)})).sort((a,b)=>b.score-a.score);
+  return c[0]&&c[0].p;
+}
+function largest(){return [...preds].filter(p=>V[p.class]).sort((a,b)=>b.bbox[2]*b.bbox[3]-a.bbox[2]*a.bbox[3])[0]}
+function colorOf(p){
+  try{const [x,y,w,h]=p.bbox;pctx.drawImage(vid,x+w*.3,y+h*.3,w*.4,h*.4,0,0,24,24);const d=pctx.getImageData(0,0,24,24).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}const n=d.length/4;r/=n*255;g/=n*255;b/=n*255;
+    const mx=Math.max(r,g,b),mn=Math.min(r,g,b),v=mx,s=mx?(mx-mn)/mx:0;let hh=0;if(mx!==mn){hh=mx===r?((g-b)/(mx-mn))%6:mx===g?(b-r)/(mx-mn)+2:(r-g)/(mx-mn)+4;hh*=60;if(hh<0)hh+=360}
+    if(v<.2)return'black';if(s<.18)return v>.78?'white':'gray';
+    if(hh<15||hh>=345)return v<.45?'brown':'red';if(hh<45)return v<.6?'brown':'orange';if(hh<70)return'yellow';if(hh<165)return'green';if(hh<255)return'blue';if(hh<290)return'purple';return'pink'}catch(e){return null}
+}
+function where(p){const c=(p.bbox[0]+p.bbox[2]/2)/vid.videoWidth;return c<.38?'left':c>.62?'right':'center'}
+function sizeOf(p){return p.bbox[2]*p.bbox[3]/(vid.videoWidth*vid.videoHeight)>.12?'big':'small'}
+
+/* ---------- words store ---------- */
+function rec_(cls,ok){const v=V[cls];const w=words[cls]||(words[cls]={en:v[0],es:v[1],seen:0,ok:0,first:today(),last:today()});w.seen++;if(ok)w.ok++;w.last=today();save();$('pWords').textContent=Object.keys(words).length+' palabras'}
+
+/* ---------- lesson ---------- */
+async function maybeTeach(){const p=candidate();if(p)run(()=>teach(p))}
+async function run(fn){if(busy)return;busy=true;try{await fn()}catch(e){if(!(e instanceof Pause))console.error(e)}finally{busy=false;focusClass=null;lastLesson=Date.now();if(!paused)setState('Mirando…')}}
+
+async function teach(p){
+  const cls=p.class,v=V[cls],w=v[0],targets=[w,...v[4]];focusClass=cls;lastTaught[cls]=Date.now();
+  const known=words[cls]&&words[cls].ok>=2;
+  // 1) name it / or ask it if already known
+  if(known&&Math.random()<.6){
+    await say(`What's this in English?`,`¿Cómo se dice ${v[1]} en inglés?`);
+    const a=await listen(5000);check();const r=heardWord(a,targets);
+    if(r==='ok'||r==='close'){await say(pick(['Yes! ','Exactly! ','Perfect! '])+`It's ${art(w)}.`)}
+    else{await say(`It's ${art(w)}. Say it with me: ${w}.`,v[1]);const b=await listen(4500);check();await feedbackRepeat(heardWord(b,targets),w,v[1])}
+    rec_(cls,r==='ok'||r==='close');
+  }else{
+    await say(`Look! ${cap(art(w))}. Repeat: ${w}.`,`${v[1]}`);
+    const a=await listen(4500);check();const r=heardWord(a,targets);
+    await feedbackRepeat(r,w,v[1]);rec_(cls,r==='ok'||r==='close');
+  }
+  // 2) question by level
+  const qs=['color'];if(lvN()>=1)qs.push('size');if(lvN()>=2)qs.push('use','use');if(lvN()>=3)qs.push('where','where');if(lvN()>=4)qs.push('open','open');
+  if(cls==='person'){const i=qs.indexOf('use');if(i>=0)qs[i]='doing'}
+  await question(pick(qs),p,v);
+  lessons++;
+  if(lessons%6===0&&Object.keys(words).length>=4){await sleep(600);await quiz(3)}
+}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+async function feedbackRepeat(r,w,es){
+  if(r==='ok')await say(pick(['Great!','Very good!','Nice!','Perfect!']));
+  else if(r==='close')await say(`Almost! Listen: ${w}... ${w}.`);
+  else if(r==='none')await say(`I didn't hear you. It's ${w}.`,`No te escuché. Se dice ${w}.`);
+  else{await say(`Not quite. Listen carefully: ${w}... ${w}.`,`Casi. Escucha: ${w}`);const b=await listen(4000);check();if(b.length)await say(heardWord(b,[w])!=='no'?'Much better!':'Good try. We will practice it later.')}
+}
+async function question(type,p,v){
+  const w=v[0],the=PLURAL.has(w)?'the '+w:'the '+w;
+  if(type==='color'){
+    const c=colorOf(p);if(!c)return;
+    await say(cls_(p)==='person'?`What color is the person's shirt?`:`What color is ${the}?`,`¿De qué color es?`);
+    const a=await listen(5000);check();
+    const said=Object.keys(COLORS).concat(Object.keys(COLOR_ALIAS)).find(k=>has(a,new RegExp('\\b'+k+'\\b')));const norm=said&&(COLOR_ALIAS[said]||said);
+    if(!a.length)await say(`It looks ${c} to me. ${cap(the)} is ${c}.`,`Se ve ${COLORS[c]}.`);
+    else if(!norm)await say(`Say a color, like: ${cap(the)} is ${c}.`,`Di un color. Por ejemplo: ${COLORS[c]}.`);
+    else if(norm===c||COLOR_NEAR[c].includes(norm))await say(`Yes! ${cap(the)} is ${norm}.`);
+    else await say(`Hmm, to me it looks ${c}. But the light can change colors. Good try!`,`A mí se me ve ${COLORS[c]}.`);
+  }else if(type==='size'){
+    const s=sizeOf(p);
+    await say(`Does ${the} look big or small on the screen?`,`¿Se ve grande o chico en la pantalla?`);
+    const a=await listen(5000);check();const big=has(a,/\b(big|large|huge)\b/),small=has(a,/\b(small|little|tiny)\b/);
+    if(!a.length)await say(`It looks ${s}.`);
+    else if((s==='big'&&big)||(s==='small'&&small))await say(`Right! It looks ${s}.`);
+    else await say(`I think it looks ${s}. You can say: it looks ${s}.`,s==='big'?'Grande: big.':'Chico: small.');
+  }else if(type==='use'||type==='doing'||type==='open'){
+    const q=type==='doing'?`What is the person doing?`:v[2]==='a'?`What can ${art(w)} do?`:v[2]==='f'?`Do you like ${FOODPL[w]||w}? Why?`:type==='open'?`Tell me about ${art(w)}. What is it for, and do you use one?`:`What is ${art(w)} used for?`;
+    const es=type==='doing'?'¿Qué está haciendo la persona?':v[2]==='a'?'¿Qué puede hacer?':v[2]==='f'?'¿Te gusta? ¿Por qué?':'¿Para qué sirve?';
+    await say(q,es);
+    const a=await listen(type==='open'?9000:7000);check();
+    const n=a.length?a[0].split(/\s+/).length:0;
+    if(!n)await say(`You could say: ${v[3]}`,null);
+    else if(n<3)await say(`Try a full sentence. For example: ${v[3]}`,'Intenta una frase completa.');
+    else await say(pick(['Good sentence!','Nice answer!','Well said!'])+` Another way to say it: ${v[3]}`);
+  }else if(type==='where'){
+    const loc=where(p);const ans=loc==='center'?'in the middle':'on the '+loc;
+    await say(`Where is ${the} on the screen? Left, right, or in the middle?`,'¿Dónde está? ¿Izquierda, derecha o en medio?');
+    const a=await listen(5000);check();
+    const got=has(a,/\bleft\b/)?'left':has(a,/\bright\b/)?'right':has(a,/\b(middle|center|centre)\b/)?'center':null;
+    if(got===loc)await say(`Correct! ${cap(the)} is ${ans}.`);
+    else await say(`${cap(the)} is ${ans}. Say: it's ${ans}.`,loc==='left'?'Izquierda: left.':loc==='right'?'Derecha: right.':'En medio: in the middle.');
+  }
+}
+const cls_=p=>p.class;
+
+/* ---------- quiz ---------- */
+async function quiz(n){
+  const ks=Object.keys(words);if(ks.length<2){await say(`Let's learn some words first. Point the camera around you.`,'Primero aprendamos algunas palabras.');return}
+  await say(`Quick quiz!`,'¡Mini examen!');
+  const sel=ks.sort(()=>Math.random()-.5).slice(0,n);let good=0;
+  for(const k of sel){const v=V[k];$('subEn').textContent=`How do you say "${v[1]}"?`;$('subEs').textContent='';
+    await utter('How do you say','en');check();await sayEs(v[1]);
+    const a=await listen(5000);check();const r=heardWord(a,[v[0],...v[4]]);
+    if(r==='ok'||r==='close'){good++;await say(pick(['Correct!','Yes!','Right!'])+` ${v[0]}.`)}else await say(`It's ${v[0]}.`,v[1]);
+    rec_(k,r==='ok'||r==='close');}
+  await say(`You got ${good} out of ${sel.length}. ${good===sel.length?'Excellent!':'Keep walking and practicing!'}`);
+}
+
+/* ---------- ask button: voice commands ---------- */
+const ES2EN={};for(const k in V)ES2EN[V[k][1].normalize('NFD').replace(/[̀-ͯ]/g,'')]=k;
+async function ask(){
+  await say(`Yes? Ask me: what's that, how do you say..., or quiz.`,'Pregunta: "what\'s that", "how do you say silla", o "quiz".');
+  const a=await listen(6000);check();if(!a.length){await say(`I didn't hear anything.`);return}
+  const t=a.join(' | ');
+  if(/quiz|test|exam/.test(t))return quiz(3);
+  const m=t.match(/how (?:do you|to) say ([a-zñáéíóú ]+)/);
+  if(m){const q=m[1].trim().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/^(un|una|el|la) /,'');const k=ES2EN[q];
+    if(k){await say(`${cap(q)} is ${V[k][0]}. Say it: ${V[k][0]}.`);const b=await listen(4000);check();await feedbackRepeat(heardWord(b,[V[k][0]]),V[k][0],V[k][1]);return}
+    await say(`Sorry, I only know words for things I can see, like car, chair or dog.`,'Solo conozco palabras de cosas que puedo ver.');return}
+  if(/what|this|that|thing|see/.test(t)){const p=largest();if(p){lastTaught[p.class]=0;return teach(p)}await say(`I can't see anything I know right now. Try pointing at something else.`,'No reconozco nada ahora. Apunta a otra cosa.');return}
+  await say(`I'm not sure. Try: what's that?`);
+}
+
+/* ---------- controls ---------- */
+$('bPause').onclick=()=>{paused=!paused;$('bPause').innerHTML=paused?'<span>▶</span>Seguir':'<span>⏸</span>Pausa';$('bPause').classList.toggle('on',paused);
+  if(paused){try{speechSynthesis.cancel()}catch(e){}try{rec&&rec.abort()}catch(e){}setState('En pausa');$('subEn').textContent='En pausa';$('subEs').textContent=''}else{setState('Mirando…');lastLesson=Date.now()-PACE[cfg.pace]+1500}};
+$('bAsk').onclick=()=>{if(paused)return;if(busy){try{speechSynthesis.cancel()}catch(e){}}run(ask)};
+$('bQuiz').onclick=()=>{if(!paused)run(()=>quiz(5))};
+$('bWords').onclick=()=>{renderWords();$('sheet').classList.remove('hide')};
+$('bClose').onclick=()=>$('sheet').classList.add('hide');
+$('bExit').onclick=()=>{stopped=true;try{speechSynthesis.cancel()}catch(e){}try{rec&&rec.abort()}catch(e){}if(stream)stream.getTracks().forEach(t=>t.stop());try{wakeLock&&wakeLock.release()}catch(e){}location.reload()};
+function renderWords(){const ks=Object.keys(words).sort((a,b)=>words[b].last.localeCompare(words[a].last));const t=today();
+  $('sTotal').textContent=ks.length;$('sOk').textContent=ks.reduce((s,k)=>s+words[k].ok,0);$('sToday').textContent=ks.filter(k=>words[k].last===t).length;
+  $('wl').innerHTML='';ks.forEach(k=>{const w=words[k];const d=document.createElement('div');d.className='w';const l=document.createElement('div');const b=document.createElement('b');b.textContent=w.en;const s=document.createElement('div');s.className='small';s.textContent=`${w.es} · ${w.ok}/${w.seen} aciertos`;l.append(b,s);const btn=document.createElement('button');btn.textContent='🔊';btn.onclick=()=>utter(w.en,'en');d.append(l,btn);$('wl').appendChild(d)});
+  if(!ks.length)$('wl').innerHTML='<p class="small">Aún no hay palabras. Sal a caminar.</p>'}
+
+/* ---------- start ---------- */
+$('goBtn').onclick=async()=>{
+  const msg=$('loadMsg');$('goBtn').disabled=true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent='Este navegador no permite usar la cámara. Abre la página en Chrome.';$('goBtn').disabled=false;return}
+  if(!SR)msg.textContent='Aviso: este navegador no reconoce voz; solo te hablaré.';
+  try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}
+  try{msg.textContent='Abriendo la cámara…';await startCam()}catch(e){msg.textContent='No pude abrir la cámara. Revisa que le diste permiso a Chrome.';$('goBtn').disabled=false;return}
+  if(SR){try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){msg.textContent='Sin permiso de micrófono: solo te hablaré.'}}
+  try{msg.textContent='Cargando el detector de objetos (solo la primera vez tarda)…';if(!model)model=await cocoSsd.load({base:'lite_mobilenet_v2'})}catch(e){msg.textContent='No se pudo cargar el detector. Revisa tu conexión e intenta de nuevo.';$('goBtn').disabled=false;return}
+  try{wakeLock=await navigator.wakeLock.request('screen')}catch(e){}
+  $('start').classList.add('hide');$('live').classList.remove('hide');$('pLv').textContent=cfg.level;$('pWords').textContent=Object.keys(words).length+' palabras';
+  lastLesson=Date.now()-PACE[cfg.pace]+2500;loop();
+  run(()=>say(`Hi! Let's walk and learn. Point the camera at things around you.`,'¡Hola! Caminemos y aprendamos. Apunta la cámara a las cosas.'));
+};
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&!stopped&&(!wakeLock||wakeLock.released)){try{wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}});
+}
+</script>
+</body>
+</html>
